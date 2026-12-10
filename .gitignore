@@ -1,0 +1,6 @@
+*.db
+*.key
+*.pem
+.env*
+xprotocol-*
+dist/
