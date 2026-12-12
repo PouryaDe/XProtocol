@@ -27,7 +27,7 @@ curl -fsSL https://raw.githubusercontent.com/PouryaDe/XProtocol/main/install.sh 
 ## ویژگی‌های اصلی
 
 - **تک‌فایل باینری استاتیک:** بدون نیاز به پیش‌نیازهای سنگین اجرا؛ رابط وب داخلی و دیتابیس SQLite WAL درون باینری.
-- **پشتیبانی از ۸ پروتکل:** OpenVPN، WireGuard (با پشتیبانی از AmneziaWG)، OpenConnect (`ocserv`)، IKEv2، L2TP/IPsec، Xray-core، پروکسی MTProto و SmartDNS.
+- **پشتیبانی از ۸ پروتکل:** OpenVPN، WireGuard (با پشتیبانی از AmneziaWG)، OpenConnect (`ocserv`)، IKEv2، L2TP/IPsec، Xray-core (`VLESS`/`VMess`/`Trojan`/`Shadowsocks`/`Hysteria 2`)، پروکسی MTProto و SmartDNS.
 - **بدون محدودیت تعداد کلاینت یا نود:** مدیریت نامحدود کاربران، نودهای راه‌دور، گروه‌ها، قالب‌ها و نمایندگان (Admin/Roles + Wallet).
 - **مسیریابی خروجی (Egress & Routing):** هدایت ترافیک از طریق Cloudflare WARP، Psiphon، NordVPN یا پروکسی‌های بالادستی (SOCKS5/HTTP) بر اساس دامنه، پورت یا IP.
 - **پورتال اشتراک ۶ تمه دوزبانه (فارسی/انگلیسی):** شامل تم‌های `Night`، `Aurora`، `Pop`، `Ticket`، `Orbit` و `Mono` با پشتیبانی کامل از راست‌به‌چپ (`RTL`).
