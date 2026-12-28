@@ -65,6 +65,7 @@ NCONFDIR="/etc/$SLUG-node"
 NCONFIG="$NCONFDIR/node.json"
 NDATA="/var/lib/$SLUG-node"
 BIN="${XPROTOCOL_BIN:-/usr/local/bin/$SLUG}"
+XRAY_BIN="${XPROTOCOL_XRAY_BIN:-/usr/local/bin/${SLUG}-xray}"
 LIBDIR="${XPROTOCOL_LIB_DIR:-/usr/local/lib/$SLUG}"
 MANAGE="$LIBDIR/manage.sh"
 MANAGE_BIN="/usr/local/bin/xprotocol-manage"
@@ -946,11 +947,42 @@ get_binary() {
   if (( SIGNED )); then ok "Signature verified"; elif (( SUM_OK )); then ok "Checksum verified"; fi
   install -m 0755 -- "$TMP/$asset" "$BIN.new" || die "Could not stage the binary."
   "$BIN.new" version >/dev/null 2>&1 || { rm -f "$BIN.new"; die "The binary does not run on this machine."; }
+
+  local xray_asset="xprotocol-xray-linux-$goarch"
+  rm -f "$XRAY_BIN.new"
+  manifest_has_asset() {
+    awk -v name="$1" '{ sub(/\r$/, "", $0) } length($1) == 64 && ($2 == name || $2 == "*" name) { found = 1; exit } END { exit (found ? 0 : 1) }' "$2"
+  }
+  if [[ -n "$local_binary" ]]; then
+    if [[ -f "$local_dir/$xray_asset" ]]; then
+      install -m 0600 -- "$local_dir/$xray_asset" "$TMP/$xray_asset" || die "Could not stage local Xray binary."
+      if [[ -f "$TMP/SHA256SUMS" ]] && manifest_has_asset "$xray_asset" "$TMP/SHA256SUMS"; then
+        verify_sha256 "$TMP/$xray_asset" "$TMP/SHA256SUMS" "$xray_asset" || die "Could not verify local Xray binary."
+      fi
+      install -m 0755 -- "$TMP/$xray_asset" "$XRAY_BIN.new" && "$XRAY_BIN.new" version >/dev/null 2>&1 || rm -f "$XRAY_BIN.new"
+    fi
+  elif [[ -f "$TMP/SHA256SUMS" ]] && manifest_has_asset "$xray_asset" "$TMP/SHA256SUMS"; then
+    if fetch "$xray_asset" 2>/dev/null; then
+      if verify_sha256 "$TMP/$xray_asset" "$TMP/SHA256SUMS" "$xray_asset"; then
+        install -m 0755 -- "$TMP/$xray_asset" "$XRAY_BIN.new" || rm -f "$XRAY_BIN.new"
+        if [[ -f "$XRAY_BIN.new" ]] && ! "$XRAY_BIN.new" version >/dev/null 2>&1; then
+          warn "Downloaded Xray engine could not run; keeping existing engine if present."
+          rm -f "$XRAY_BIN.new"
+        fi
+      else
+        warn "Downloaded Xray engine checksum failed; keeping existing engine if present."
+      fi
+    fi
+  fi
 }
 
 place_binary() {
   mv -f "$BIN.new" "$BIN"
   chmod 0755 "$BIN"
+  if [[ -f "$XRAY_BIN.new" ]]; then
+    mv -f "$XRAY_BIN.new" "$XRAY_BIN"
+    chmod 0755 "$XRAY_BIN"
+  fi
   VER_CACHE=""
 }
 
@@ -1789,7 +1821,7 @@ cmd_uninstall() {
   run "Stopping services" stop_panel_services
   rm -f "$UNITDIR/${SLUG}.service" "$UNITDIR/${SLUG}-ovpn@.service" "$UNITDIR/${SLUG}-oc@.service" "$UNITDIR/${SLUG}-wg@.service" "$UNITDIR/${SLUG}-ipsec.service"
   if [[ ! -f $UNITDIR/${SLUG}-node.service ]]; then
-    rm -f "$BIN" "$MANAGE_BIN" "$SYSCTL_FILE"; rm -rf "$LIBDIR"
+    rm -f "$BIN" "$XRAY_BIN" "$MANAGE_BIN" "$SYSCTL_FILE"; rm -rf "$LIBDIR"
   else
     rm -f "$LIBDIR/panel.sh"; write_dispatcher node
   fi
