@@ -1227,7 +1227,17 @@ ORIG_ARGS=("$@")
 run_node_script() {
   local script="$LIBDIR/node.sh"
   [[ -n "$SCRIPT_DIR" && -f "$SCRIPT_DIR/node.sh" ]] && script="$SCRIPT_DIR/node.sh"
-  [[ -f "$script" ]] || die "Node management script not found at $script."
+  if [[ ! -f "$script" ]]; then
+    mkdir -p "$LIBDIR"
+    if curl -fsSL --max-time 30 -o "$LIBDIR/node.sh.tmp" "$RELEASE_URL/node.sh" 2>/dev/null || curl -fsSL --max-time 30 -o "$LIBDIR/node.sh.tmp" "$RAW_BASE/scripts/node.sh" 2>/dev/null; then
+      chmod 0755 "$LIBDIR/node.sh.tmp"
+      mv -f "$LIBDIR/node.sh.tmp" "$LIBDIR/node.sh"
+      script="$LIBDIR/node.sh"
+    else
+      rm -f "$LIBDIR/node.sh.tmp"
+      die "Node management script not found at $script and could not be downloaded from $RELEASE_URL/node.sh."
+    fi
+  fi
   exec bash "$script" "$@"
 }
 
@@ -1255,7 +1265,7 @@ while [[ $# -gt 0 ]]; do
     --purge) PURGE=1; shift ;;
     --force) FORCE=1; shift ;;
     -f|--follow) FOLLOW=1; shift ;;
-    --node|--panel-ip) run_node_script "$@" ;;
+    --node|--panel-ip) run_node_script "${ORIG_ARGS[@]}" ;;
     -h|--help) CMD=help; shift ;;
     -v|--version) CMD=version; shift ;;
     -*) echo "unknown option: $1 (see: xprotocol-manage help)" >&2; exit 2 ;;
@@ -1442,6 +1452,9 @@ write_panel_units() {
 
 install_manager() {
   install_self install.sh "$LIBDIR/panel.sh" || true
+  if [[ -n "$SCRIPT_DIR" && -f "$SCRIPT_DIR/node.sh" && "$SCRIPT_DIR/node.sh" != "$LIBDIR/node.sh" ]]; then
+    install -m 0755 "$SCRIPT_DIR/node.sh" "$LIBDIR/node.sh.new" && mv -f "$LIBDIR/node.sh.new" "$LIBDIR/node.sh" || true
+  fi
   write_dispatcher panel
 }
 
