@@ -1688,7 +1688,16 @@ cmd_install() {
   install_manager
 
   if [[ $mode == update ]]; then
-    systemctl restart "${SLUG}.service"
+    local -a restart_units=("${SLUG}.service")
+    local u
+    while IFS= read -r u; do
+      case "$u" in
+        "${SLUG}-wg@"*.service|"${SLUG}-oc@"*.service|"${SLUG}-mtproto@"*.service|"${SLUG}-ipsec.service"|"${SLUG}-smartdns.service"|"${SLUG}-egress.service"|"${SLUG}-xray.service")
+          restart_units+=("$u")
+          ;;
+      esac
+    done < <(systemctl list-units --type=service --state=active --no-legend --plain "${SLUG}-*.service" 2>/dev/null | awk '{print $1}')
+    systemctl restart "${restart_units[@]}" || die "Failed to restart ${restart_units[*]} (check journalctl -u ${SLUG})."
     echo; ok "XProtocol updated."
     panel_info_load; ui_item "$G_SEC" "Panel" "${PI_ADDR:-unknown}"; echo
     return 0
